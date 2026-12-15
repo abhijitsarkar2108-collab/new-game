@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#302044">
+<title>Fruit Garden - Match Puzzle</title>
+<style>
+:root{
+ --bg:#21152f;--panel:#39264bd9;--ink:#f5edff;--muted:#c2afd8;
+ --green:#a98bd4;--green2:#4b3568;--gold:#f4cf83;--shadow:0 10px 28px #10091d55;
+ --cell:#4a3564;--size:min(calc(100vw - 34px),52vh,440px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#604783 0,#302044 58%,#21152f 100%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body{overflow-x:hidden}
+#app{min-height:100dvh;max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 12px) 15px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;align-items:center}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.iconbtn{width:43px;height:43px;border:1px solid #765d96;border-radius:15px;background:#493461;color:#fff;font-size:1.2rem;box-shadow:var(--shadow)}
+.brand{text-align:center;flex:1}
+.brand h1{font-size:1.55rem;line-height:1;margin:0;color:#e0c7ff;letter-spacing:-.7px}
+.brand small{font-size:.68rem;color:#c6afdF;letter-spacing:2px;font-weight:800}
+.coins{background:#493461;border:1px solid #765d96;border-radius:15px;padding:9px 11px;font-weight:900;color:#ffdc91;box-shadow:var(--shadow);white-space:nowrap}
+.stats{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 10px}
+.stat{background:var(--panel);border:1px solid #624a7d;border-radius:16px;padding:9px 5px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:1.2rem;color:#e0c7ff}.stat span{font-size:.68rem;color:var(--muted);font-weight:700}
+.progress{width:100%;height:9px;background:#4a3564;border-radius:20px;overflow:hidden;margin:2px 0 8px}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#c9a9f2,#9872c8);border-radius:20px;transition:width .3s}
+#goalrow{width:100%;display:flex;justify-content:space-between;font-size:.82rem;color:#c9b6dc;font-weight:700;margin-bottom:10px}
+#goalrow b{color:#e0c7ff}
+#boardWrap{position:relative;width:var(--size);height:var(--size);max-width:100%;max-height:52vh}
+#board{width:100%;height:100%;display:grid;gap:5px;padding:8px;background:linear-gradient(145deg,#594174,#38264f);border:1px solid #8066a0;border-radius:23px;box-shadow:0 12px 30px #10091d70;touch-action:pan-y}
+.cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;border-radius:12px;background:linear-gradient(145deg,#72588f,#503969);box-shadow:inset 0 1px 0 #ffffff30,inset 0 -2px 0 #38264f;line-height:1;font-size:clamp(18px,calc(var(--size)/var(--n)*.62),40px);transition:transform .12s,background .12s}
+.cell.selected{outline:3px solid #ffd77f;transform:scale(.94)}
+.cell{position:relative}
+.cell.hint{animation:pulse .65s infinite alternate;outline:3px solid #ffd77f}
+.cell.pop{animation:pop .2s forwards}
+@keyframes pulse{to{transform:scale(.88);background:#8a6aa8}}
+@keyframes pop{to{transform:scale(.2);opacity:0}}
+#hintText{min-height:26px;margin:10px 0 2px;text-align:center;font-size:.82rem;color:#d2bee8;font-weight:700}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.btn{border:0;border-radius:15px;padding:13px 12px;background:#9a79c2;color:white;font:800 .95rem system-ui;box-shadow:0 4px 0 #725294}
+.btn.secondary{background:#493461;color:#f2e8ff;border:1px solid #765d96;box-shadow:var(--shadow)}
+.btn:active,.boost:active,.iconbtn:active{transform:scale(.97)}
+.overlay{position:fixed;inset:0;background:#160d24df;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.overlay.show{display:flex}
+.dialog{width:min(100%,390px);max-height:88dvh;overflow:auto;background:#342348;border:1px solid #765d96;color:#f5edff;border-radius:25px;padding:22px 18px;text-align:center;box-shadow:0 20px 60px #10091d99}
+.dialog h2{margin:0 0 8px;color:#e0c7ff;font-size:1.65rem}
+.dialog p{color:#c9b6dc;font-size:.9rem;line-height:1.5}
+.dialog .btn{width:100%;margin-top:9px}
+.shopgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:14px 0}
+.shopitem{background:#493461;border:1px solid #765d96;color:#f5edff;border-radius:16px;padding:12px 7px}
+.shopitem .fruit{font-size:2rem}.shopitem b{display:block;font-size:.82rem}.shopitem small{color:#ffdc91}
+.shopitem button{margin-top:8px;border:0;border-radius:10px;padding:7px 10px;background:#9a79c2;color:#fff;font-weight:800}
+.shopitem button:disabled{opacity:.45;cursor:not-allowed}
+.shopitem h3{color:#e0c7ff}
+.colorrow{display:flex;justify-content:center;gap:10px;margin:12px}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 1px #b8cbbb}
+.swatch.active{box-shadow:0 0 0 3px #e5bb5f}
+.tiny{font-size:.72rem;color:#c9b6dc}
+
+#homeScreen{width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:15px;padding:12px 0 22px;flex:1}
+.home-hero{width:100%;padding:28px 16px 26px;border:1px solid #8066a0;border-radius:28px;background:linear-gradient(145deg,#644982,#39264f 70%);box-shadow:0 18px 38px #10091d77;position:relative;overflow:hidden}
+.home-hero:before,.home-hero:after{content:'✦';position:absolute;color:#f4cf83;font-size:26px;opacity:.8}.home-hero:before{left:20px;top:20px}.home-hero:after{right:22px;bottom:22px}
+.home-logo{font-size:4.1rem;filter:drop-shadow(0 8px 8px #1b1028aa);margin:8px 0}
+.home-hero h2{font-size:2rem;line-height:1.05;margin:5px 0;color:#f0dcff;letter-spacing:-1px}
+.home-hero p{color:#d4c1e8;line-height:1.5;margin:10px auto;max-width:290px;font-size:.9rem}
+.home-actions{display:grid;gap:10px;width:100%;max-width:360px}.home-actions .btn{padding:15px;font-size:1rem}.home-extra{display:grid;grid-template-columns:1fr 1fr;gap:9px}.home-extra .btn{padding:12px 8px;font-size:.84rem}.home-extra #howBtn{grid-column:auto}
+.home-info{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.home-info .stat{padding:13px 5px}.home-info b{font-size:1.15rem}
+#gameScreen{width:100%;display:none;flex-direction:column;align-items:center;flex:1}
+#gameScreen.active{display:flex}#homeScreen.hidden{display:none}
+.cell{touch-action:none;cursor:default}.cell:active{cursor:default}
+.game-controls{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:9px;justify-content:center;margin:9px 0 4px}.tool-icon{position:relative;min-width:0;height:58px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-panel);color:var(--theme-ink);font-size:1.55rem;box-shadow:var(--shadow);display:grid;place-items:center}.tool-icon:active{transform:scale(.96)}.tool-count{position:absolute;right:-5px;top:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;background:var(--theme-gold);color:#302044;font-size:.68rem;font-weight:1000;display:grid;place-items:center;border:2px solid var(--theme-panel)}.tool-label{font-size:.58rem;font-weight:850;letter-spacing:.2px;margin-top:-5px}
+#adSpace{width:100%;height:82px;min-height:82px;flex-shrink:0;margin-top:auto;background:transparent}
+#app{min-height:100dvh}
+@media(min-height:760px){.home-hero{padding-top:36px;padding-bottom:32px}.home-logo{font-size:4.5rem}}
+@media(max-height:700px){.home-hero{padding:15px}.home-logo{font-size:3rem;margin:3px}.home-hero h2{font-size:1.7rem}}
+
+@media(max-height:700px){:root{--size:min(calc(100vw - 34px),44vh,400px)}#app{padding-top:8px}.stats{margin:9px 0 7px}}
+
+/* Premium Play Store-inspired home screen */
+#homeScreen{gap:13px;padding:5px 0 18px}
+.home-topbar{width:100%;display:flex;align-items:center;gap:10px;padding:4px 2px 9px;text-align:left}.profile-btn{width:42px;height:42px;flex:0 0 42px;border-radius:11px;border:1px solid #ffffff55;color:#fff;font-size:1.2rem;font-weight:1000;display:grid;place-items:center;box-shadow:0 4px 12px #0003;letter-spacing:.2px}.home-topbar .home-brandmark{display:none}.home-topbar .home-brandtext{order:3}.home-topbar .home-wallet{order:4}
+.home-brandmark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#f5d68c,#d99a55);color:#392448;font-weight:1000;font-size:1rem;box-shadow:0 5px 15px #12091f66}
+.home-brandtext{display:flex;flex:1;flex-direction:column;gap:2px}.home-brandtext b{font-size:.82rem;letter-spacing:1.5px;color:#f3e7ff}.home-brandtext small{font-size:.58rem;letter-spacing:1px;color:#c5afd9;font-weight:800}
+.home-wallet{border:1px solid #8a6ba7;background:linear-gradient(135deg,#594071,#3b294e);border-radius:22px;padding:9px 13px;color:#ffdc91;font-weight:950;box-shadow:var(--shadow)}
+.home-hero{padding:25px 17px 21px;background:radial-gradient(circle at 50% 0,#8060a0 0,#5b4078 43%,#39264f 100%);border:1px solid #a58ac0;box-shadow:0 18px 42px #10091d88,inset 0 1px 0 #ffffff28}
+.home-hero:before{content:'✦';left:18px;top:43%;font-size:22px}.home-hero:after{content:'✧';right:20px;bottom:38%;font-size:30px}
+.hero-eyebrow{font-size:.62rem;letter-spacing:2px;font-weight:950;color:#f8d990}.home-logo{font-size:4rem;margin:11px 0 7px;filter:drop-shadow(0 10px 9px #1b1028bb)}
+.home-hero h2{font-size:2.25rem;letter-spacing:-1.3px;text-shadow:0 3px 12px #26153688}.home-hero p{font-size:.88rem;max-width:300px;margin:9px auto 13px}
+.hero-chips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.hero-chips span{font-size:.64rem;font-weight:850;color:#f8edff;border:1px solid #c5a8df66;background:#2c1c3c55;border-radius:20px;padding:6px 9px}
+.home-info{gap:8px}.home-info .stat{background:linear-gradient(145deg,#4d365f,#342344);border-color:#765d96;padding:12px 4px}.home-info b{color:#f4d58e;font-size:1.25rem}.home-section-title{width:100%;display:flex;justify-content:space-between;align-items:center;padding:2px 3px 0}.home-section-title span{font-size:.68rem;letter-spacing:1.5px;font-weight:950;color:#f3e7ff}.home-section-title small{font-size:.68rem;color:#c7b2db}
+.home-actions{gap:9px}.home-actions .home-play{display:flex;align-items:center;gap:13px;text-align:left;padding:12px 16px;background:linear-gradient(100deg,#f3d38b,#dca85e);color:#392448;box-shadow:0 5px 0 #a77842}.home-play>span:first-child{font-size:1.5rem}.home-play>span:nth-child(2){display:flex;flex-direction:column;flex:1;font-size:1rem;letter-spacing:.4px}.home-play small{font-size:.67rem;font-weight:700;opacity:.75;letter-spacing:0}.home-play>b{font-size:1.7rem}.home-actions .home-shop{display:flex;justify-content:space-between;align-items:center}.home-shop span{font-size:.63rem;color:#d2bee8;font-weight:650}.home-extra .btn{min-height:52px}.home-footer-note{font-size:.64rem;color:#bca8d0;padding:3px 0 0;letter-spacing:.3px}
+#board{touch-action:none;user-select:none;-webkit-user-select:none}.cell{touch-action:none;cursor:default}.cell:active{cursor:default}
+.shop-wallet{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(100deg,#5b4078,#39264f);border:1px solid #a58ac0;border-radius:14px;padding:11px 13px;margin:5px 0 12px;box-shadow:0 5px 16px #160d2455;color:#f7edff;font-weight:850}
+.shop-wallet strong{color:#ffdc91;font-size:1.08rem}.shop-wallet small{display:block;color:#d0bee2;font-size:.68rem;font-weight:600}
+@media(max-height:700px){.home-hero{padding:14px}.home-logo{font-size:2.8rem;margin:2px}.home-hero h2{font-size:1.7rem}.home-topbar{padding-bottom:3px}.home-info .stat{padding:8px 4px}}
+
+.cell.selected{outline:3px solid #ffdc91;transform:scale(.91);box-shadow:0 0 0 4px #ffdc9130,inset 0 1px 0 #ffffff55}
+.cell.magic-cell{background:radial-gradient(circle,#ffe6a5 0,#bd8de0 45%,#65417f 100%);box-shadow:0 0 12px #ffd87588,inset 0 1px 0 #ffffff88}
+.cell.magic-cell:after{content:'✦';position:absolute;font-size:.42em;color:#fff5cf;transform:translate(13px,-13px)}
+.cell{position:relative;touch-action:none;cursor:default}
+#board{touch-action:none;user-select:none;-webkit-user-select:none}
+/* Whole-game colour themes */
+body{background:var(--theme-page)!important;color:var(--theme-ink)!important}
+.brand h1,.home-hero h2,.dialog h2,.home-brandtext b{color:var(--theme-heading)!important}
+.brand small,.home-brandtext small,.stat span,.home-footer-note,.home-section-title small,.dialog p,.tiny{color:var(--theme-muted)!important}
+.iconbtn,.coins,.home-wallet,.shop-wallet,.stat,.shopitem,.btn.secondary{background:var(--theme-panel)!important;border-color:var(--theme-border)!important;color:var(--theme-ink)!important}
+.coins,.home-wallet,.shop-wallet strong,.shopitem small{color:var(--theme-gold)!important}
+.stat b,.home-info b{color:var(--theme-heading)!important}
+.progress{background:var(--theme-cell)!important}
+#bar{background:linear-gradient(90deg,var(--theme-accent),var(--theme-gold))!important}
+#board{background:linear-gradient(145deg,var(--theme-board),var(--theme-panel))!important;border-color:var(--theme-border)!important}
+.cell{background:linear-gradient(145deg,var(--theme-cell2),var(--theme-cell))!important}
+.cell.selected,.cell.hint{outline-color:var(--theme-gold)!important}
+.btn:not(.secondary),.shopitem button{background:linear-gradient(100deg,var(--theme-accent),var(--theme-accent2))!important;color:var(--theme-button-ink)!important}
+.home-play{background:linear-gradient(100deg,var(--theme-gold),var(--theme-accent))!important;color:var(--theme-button-ink)!important}
+.home-hero{background:var(--theme-hero)!important;border-color:var(--theme-border)!important}
+.dialog{background:var(--theme-panel)!important;border-color:var(--theme-border)!important;color:var(--theme-ink)!important}
+.overlay{background:#08080bdc!important}
+.shopitem h3{color:var(--theme-heading)!important}
+.swatch,.colorrow{display:none!important}
+@media(prefers-reduced-motion:reduce){.cell,.cell.pop,.cell.hint{animation:none!important;transition:none!important}}
+
+.settings-list{display:grid;gap:9px;margin:12px 0}.setting-row{display:flex;align-items:center;gap:10px;text-align:left;padding:11px 12px;border-radius:14px;background:var(--theme-cell);border:1px solid var(--theme-border)}.setting-copy{display:flex;flex:1;flex-direction:column;gap:3px}.setting-copy b{font-size:.84rem;color:var(--theme-heading)}.setting-copy small{font-size:.68rem;color:var(--theme-muted)}.setting-toggle{min-width:58px;border:1px solid var(--theme-border);border-radius:20px;padding:7px 10px;font-weight:900;background:var(--theme-panel);color:var(--theme-ink)}.setting-toggle.on{background:var(--theme-accent);color:var(--theme-button-ink);border-color:var(--theme-accent)}
+body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+
+</style>
+</head>
+<body>
+<div id="app">
+ <section id="homeScreen">
+  <div class="home-topbar"><button class="profile-btn" id="profileBtn" aria-label="Player profile">P</button><div class="home-brandtext"><b>FRUIT GARDEN</b><small>YOUR LITTLE MATCH PARADISE</small></div><div class="home-wallet">🪙 <span id="homeCoinsTop">0</span></div></div>
+  <div class="home-hero">
+   <div class="hero-eyebrow">✦ A FRESH PUZZLE ADVENTURE ✦</div>
+   <div class="home-logo">🍇🍓🍋</div>
+   <h2>Fruit Garden</h2>
+   <p>Match, collect and grow. A colourful little world full of juicy puzzles is waiting for you.</p>
+   <div class="hero-chips"><span>🍓 Match 3</span><span>🪙 Earn Coins</span><span>🌿 Grow Garden</span></div>
+  </div>
+  <div class="home-info">
+   <div class="stat"><b id="homeLevel">1</b><span>YOUR LEVEL</span></div>
+   <div class="stat"><b id="homeCoins">0</b><span>COINS</span></div>
+   <div class="stat"><b id="homeFruitCount">5</b><span>FRUITS</span></div>
+  </div>
+  <div class="home-section-title"><span>YOUR ADVENTURE</span><small>Ready when you are</small></div>
+  <div class="home-actions">
+   <button class="btn home-play" id="playBtn"><span>▶</span><span>PLAY GAME<small>Continue your journey</small></span><b>›</b></button>
+   <button class="btn secondary home-shop" id="homeShopBtn">🛍️ FRUIT SHOP <span>Explore new fruits & boosts　›</span></button>
+   <div class="home-extra">
+    <button class="btn secondary" id="dailyBtn">🎁 DAILY GIFT</button>
+    <button class="btn secondary" id="gardenBtn">🌿 MY GARDEN</button>
+    <button class="btn secondary" id="howBtn">❔ HOW TO PLAY</button>
+    <button class="btn secondary" id="settingsBtn">⚙️ SETTINGS</button>
+   </div>
+  </div>
+  <div class="home-footer-note" aria-hidden="true"></div>
+ </section>
+ <section id="gameScreen">
+ <header>
+  <button class="iconbtn" id="menuBtn" aria-label="Menu">☰</button>
+  <div class="brand"><h1>🍃 Fruit Garden</h1><small>FRUIT MATCH ADVENTURE</small></div>
+  <div class="coins">🪙 <span id="coinCount">0</span></div>
+ </header>
+ <section class="stats">
+  <div class="stat"><b id="level">1</b><span>LEVEL</span></div>
+  <div class="stat"><b id="moves">4</b><span>MOVES LEFT</span></div>
+  <div class="stat"><b id="score">0</b><span>PUZZLES <span id="target">3</span></span></div>
+ </section>
+ <div class="progress"><div id="bar"></div></div>
+ <div id="goalrow"><span>🌱 Little steps, lovely matches</span><span id="boardSize">4 × 4</span></div>
+ <div id="boardWrap"><div id="board"></div></div>
+ <div id="hintText">Match 3 fruits in a row to begin!</div>
+ <div class="game-controls" aria-label="Puzzle tools">
+  <button class="tool-icon" id="hintBtn" aria-label="Hint" title="Hint">💡<span class="tool-count" id="hintCount">0</span><span class="tool-label">HINT</span></button>
+  <button class="tool-icon" id="hammerBtn" aria-label="Hammer" title="Hammer">🔨<span class="tool-count" id="hammerCount">1</span><span class="tool-label">HAMMER</span></button>
+  <button class="tool-icon" id="shuffleBtn" aria-label="Shuffle" title="Shuffle">🔀<span class="tool-count" id="shuffleCount">1</span><span class="tool-label">SHUFFLE</span></button>
+  <button class="tool-icon" id="extraBtn" aria-label="Extra moves" title="Extra moves">➕<span class="tool-count" id="extraCount">1</span><span class="tool-label">+3 MOVES</span></button>
+ </div>
+ </section>
+ <div id="adSpace" aria-hidden="true"></div>
+</div>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogTitle"></h2><div id="dialogBody"></div><div id="dialogActions"></div></div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const FRUITS = [
+ {name:'Apple',emoji:'🍎',cost:0},{name:'Lemon',emoji:'🍋',cost:0},
+ {name:'Grapes',emoji:'🍇',cost:0},{name:'Strawberry',emoji:'🍓',cost:0},
+ {name:'Orange',emoji:'🍊',cost:0},{name:'Watermelon',emoji:'🍉',cost:100},
+ {name:'Peach',emoji:'🍑',cost:150},{name:'Cherry',emoji:'🍒',cost:200},
+ {name:'Pear',emoji:'🍐',cost:260},{name:'Blueberry',emoji:'🫐',cost:330},
+ {name:'Pineapple',emoji:'🍍',cost:420},{name:'Coconut',emoji:'🥥',cost:520},
+ {name:'Mango',emoji:'🥭',cost:650},{name:'Melon',emoji:'🍈',cost:780},
+ {name:'Banana',emoji:'🍌',cost:920},{name:'Kiwi',emoji:'🥝',cost:1080},
+ {name:'Avocado',emoji:'🥑',cost:1260},{name:'Tomato',emoji:'🍅',cost:1460},
+ {name:'Corn',emoji:'🌽',cost:1680},{name:'Pepper',emoji:'🫑',cost:1920},
+ {name:'Dragon Fruit',emoji:'🐉',cost:2200},{name:'Plum',emoji:'🫐',cost:2500},
+ {name:'Lime',emoji:'🍈',cost:2850},{name:'Pumpkin',emoji:'🎃',cost:3250},
+ {name:'Star Fruit',emoji:'⭐',cost:3700},{name:'Golden Berry',emoji:'🟡',cost:4200},
+ {name:'Magic Fruit',emoji:'🌟',cost:500,magic:true}
+];
+const MAGIC_FRUIT_ID=26;
+const THEMES = [
+ {id:'purple',name:'Purple Dream',emoji:'💜',page:'radial-gradient(circle at 50% 0,#604783 0,#302044 58%,#21152f 100%)',panel:'#39264b',border:'#8066a0',ink:'#f5edff',muted:'#c9b6dc',heading:'#f0dcff',gold:'#f4cf83',accent:'#b18bdc',accent2:'#76529c',buttonInk:'#281936',board:'#594174',cell:'#503969',cell2:'#80649d',hero:'radial-gradient(circle at 50% 0,#8060a0,#39264f 78%)'},
+ {id:'yellow',name:'Sunny Yellow',emoji:'💛',page:'radial-gradient(circle at 50% 0,#fff0a8,#b77b25 65%,#593b16)',panel:'#79531f',border:'#e8bd58',ink:'#fff9e8',muted:'#f4dda9',heading:'#fff0b5',gold:'#ffe17b',accent:'#f5c84b',accent2:'#d99228',buttonInk:'#49300c',board:'#9b6b28',cell:'#81561e',cell2:'#bd8b3b',hero:'linear-gradient(145deg,#d99e36,#70491d)'},
+ {id:'green',name:'Garden Green',emoji:'💚',page:'radial-gradient(circle at 50% 0,#5d9c68,#20553b 60%,#102e25)',panel:'#24553e',border:'#6bb784',ink:'#effff1',muted:'#b8e0c1',heading:'#d8ffdc',gold:'#f5d77d',accent:'#65c982',accent2:'#318c58',buttonInk:'#103b28',board:'#39754e',cell:'#285d3c',cell2:'#4f9462',hero:'linear-gradient(145deg,#4e9962,#1d563a)'},
+ {id:'red',name:'Ruby Red',emoji:'❤️',page:'radial-gradient(circle at 50% 0,#a94d55,#67232f 60%,#300f1b)',panel:'#702b38',border:'#d7797e',ink:'#fff0f0',muted:'#f0bdc0',heading:'#ffe0df',gold:'#ffd17b',accent:'#ef7378',accent2:'#b83d50',buttonInk:'#4a111d',board:'#8c3545',cell:'#682635',cell2:'#a64b59',hero:'linear-gradient(145deg,#b64c59,#642532)'},
+ {id:'black',name:'Midnight Black',emoji:'🖤',page:'radial-gradient(circle at 50% 0,#34343b,#17171d 60%,#08080c)',panel:'#25252d',border:'#686875',ink:'#f5f5fa',muted:'#b9bac7',heading:'#ffffff',gold:'#f5cf78',accent:'#858593',accent2:'#4e4e5c',buttonInk:'#111116',board:'#393943',cell:'#272731',cell2:'#50505d',hero:'linear-gradient(145deg,#4b4b57,#22222a)'},
+ {id:'blue',name:'Deep Blue',emoji:'💙',page:'radial-gradient(circle at 50% 0,#356aaf,#173c72 60%,#081c3b)',panel:'#1d3d70',border:'#5f91d2',ink:'#eff6ff',muted:'#b9d2f2',heading:'#e0efff',gold:'#f7d47c',accent:'#68a8f2',accent2:'#326bc0',buttonInk:'#102c53',board:'#2e5b96',cell:'#204577',cell2:'#477db7',hero:'linear-gradient(145deg,#427fc1,#173b70)'}
+];
+const BOOSTS = {hammer:{name:'Hammer',price:35,emoji:'🔨'},shuffle:{name:'Shuffle',price:25,emoji:'🔀'},extra:{name:'Extra Moves',price:40,emoji:'➕'}};
+const DEFAULT = {level:1,coins:0,profileName:'Player',unlocked:[0,1,2,3,4],theme:'purple',settings:{sound:true,music:false,vibration:true,reducedMotion:false,swipeHint:true},boosts:{hammer:1,shuffle:1,extra:1},hints:0,keys:0,hintUsage:{},lastDaily:''};
+function loadSave(){
+ try {
+  const raw=JSON.parse(localStorage.getItem('fruitGardenSave')||'{}');
+  const d={...DEFAULT,...raw};
+  d.level=Math.max(1,Math.floor(Number(d.level)||1)); d.coins=Math.max(0,Math.floor(Number(d.coins)||0));
+  d.profileName=typeof d.profileName==='string'?d.profileName.slice(0,20):'Player';
+  d.unlocked=Array.isArray(d.unlocked)?[...new Set([0,1,2,3,4,...d.unlocked.filter(x=>Number.isInteger(x)&&x>=0&&x<FRUITS.length)])]:[...DEFAULT.unlocked];
+  d.theme=THEMES.some(t=>t.id===d.theme)?d.theme:'purple';
+  d.settings={...DEFAULT.settings,...(d.settings||{})};
+  for(const k of Object.keys(DEFAULT.settings)) d.settings[k]=!!d.settings[k];
+  d.boosts={...DEFAULT.boosts,...(d.boosts||{})};
+  for(const k of Object.keys(BOOSTS)) d.boosts[k]=Math.max(0,Math.floor(Number(d.boosts[k])||0));
+  d.hints=Math.max(0,Math.floor(Number(d.hints)||0));
+  d.keys=Math.max(0,Math.floor(Number(d.keys)||0));
+  d.hintUsage=(d.hintUsage&&typeof d.hintUsage==='object'&&!Array.isArray(d.hintUsage))?d.hintUsage:{};
+  d.lastDaily=typeof d.lastDaily==='string'?d.lastDaily:'';
+  return d;
+ } catch(e){ return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+let data=loadSave();
+function applyTheme(){
+ document.body.classList.toggle('reduce-motion',!!(data.settings&&data.settings.reducedMotion));
+ const t=THEMES.find(x=>x.id===data.theme)||THEMES[0],root=document.documentElement;
+ const vars={page:t.page,panel:t.panel,border:t.border,ink:t.ink,muted:t.muted,heading:t.heading,gold:t.gold,accent:t.accent,accent2:t.accent2,'button-ink':t.buttonInk,board:t.board,cell:t.cell,cell2:t.cell2,hero:t.hero};
+ Object.entries(vars).forEach(([k,v])=>root.style.setProperty('--theme-'+k,v));
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',t.panel);
+}
+applyTheme();
+let n=4,grid=[],moves=4,score=0,target=3,solves=0,solveGoal=3,obstacles={},selected=-1,busy=false,hammerMode=false,phase='playing';
+let activeFruitIds=[...data.unlocked];
+const idx=(r,c)=>r*n+c;
+function rand(){
+ const normal=activeFruitIds.filter(id=>id!==MAGIC_FRUIT_ID);
+ if(data.level>=15&&data.unlocked.includes(MAGIC_FRUIT_ID)&&Math.random()<0.08)return MAGIC_FRUIT_ID;
+ const pool=normal.length?normal:activeFruitIds;
+ return pool[Math.floor(Math.random()*pool.length)];
+}
+function syncHomeIfReady(){if($('homeCoins')){$('homeCoins').textContent=data.coins;$('homeLevel').textContent=data.level;}}
+function save(){try{localStorage.setItem('fruitGardenSave',JSON.stringify(data));}catch(e){} $('coinCount').textContent=data.coins;applyTheme();syncHome();}
+function fruitPrice(i){if(i===MAGIC_FRUIT_ID)return 500;const base=FRUITS[i].cost;return base?Math.round(base*Math.pow(1.25,Math.floor((data.level-1)/5))):0;}
+function hintFreeLimit(l=data.level){return Math.ceil(l*0.25);}
+function freeHintsLeft(){return Math.max(0,hintFreeLimit()-Math.max(0,Number(data.hintUsage[data.level]||0)));}
+function hintPrice(){return 40+Math.floor((data.level-1)/5)*20;}
+function levelConfig(l){
+ const size=l<=3?4:l<=7?5:l<=12?6:l<=20?7:8;
+ const fruitCount=l<=2?3:l<=5?4:l<=8?5:l<=12?6:l<=20?7:8;
+ const solveGoal=l<=3?3:l<=10?7:l<=15?10:l<=20?14:l<=25?17:l<=30?20:20+Math.ceil((l-30)/5)*3;
+ const moves=l<=3?8:l<=10?13:l<=15?17:l<=20?21:l<=25?25:l<=30?29:Math.min(40,29+Math.floor((l-30)/5)*2);
+ return {size,fruitCount,moves,solveGoal};
+}
+const SPECIAL_ITEMS={ice:-2,fire:-3,rock:-4};
+const SPECIAL_EMOJI={[-2]:'🧊',[-3]:'🔥',[-4]:'🪨'};
+function setupObstacles(){
+ obstacles={};if(data.level<11)return;
+ const count=data.level<=14?3:data.level<=19?5:data.level<=24?7:data.level<=30?9:Math.min(18,9+Math.floor((data.level-30)/3));
+ const types=data.level<15?['ice']:data.level<20?['ice','fire']:data.level<25?['ice','fire','rock']:['ice','fire','rock'];
+ const used=new Set();let tries=0,placed=0;
+ while(placed<count&&tries++<n*n*12){
+  const i=Math.floor(Math.random()*grid.length);if(used.has(i))continue;
+  const type=types[Math.floor(Math.random()*types.length)],special=SPECIAL_ITEMS[type];
+  const old=grid[i];grid[i]=special;
+  // Avoid starting the level with an already completed special-item match.
+  const specialMatches=[...matches()].some(k=>grid[k]<-1);
+  if(specialMatches){grid[i]=old;continue;}
+  used.add(i);obstacles[i]={type};placed++;
+ }
+}
+
+function obstacleRemaining(){return grid.filter(v=>v<=-2).length;}
+function damageObstacles(cleared){}
+
+function matches(){
+ const found=new Set();
+ function scanLine(line){
+  const candidates=[...new Set(line.map(i=>grid[i]).filter(v=>v!==-1&&v!==MAGIC_FRUIT_ID))];
+  for(const itemId of candidates){
+   let run=[];
+   const flush=()=>{if(run.length>=3)run.forEach(i=>found.add(i));run=[];};
+   for(const i of line){
+    const v=grid[i];
+    // Normal fruits may use the Magic Fruit as a wildcard; special items
+    // (ice/fire/rock) only match identical special items.
+    const same=itemId>=0?(v===itemId||v===MAGIC_FRUIT_ID):(v===itemId);
+    if(same)run.push(i);else flush();
+   }
+   flush();
+  }
+ }
+ for(let r=0;r<n;r++)scanLine(Array.from({length:n},(_,c)=>idx(r,c)));
+ for(let c=0;c<n;c++)scanLine(Array.from({length:n},(_,r)=>idx(r,c)));
+ return found;
+}
+function hasMatchAt(r,c,v){
+ return (c>=2&&grid[idx(r,c-1)]===v&&grid[idx(r,c-2)]===v)||(r>=2&&grid[idx(r-1,c)]===v&&grid[idx(r-2,c)]===v);
+}
+function findMove(){
+ for(let i=0;i<grid.length;i++){
+  const r=Math.floor(i/n),c=i%n;
+  for(const j of [c<n-1?i+1:-1,r<n-1?i+n:-1]){
+   if(j<0)continue;
+   [grid[i],grid[j]]=[grid[j],grid[i]];const ok=matches().size>0;[grid[i],grid[j]]=[grid[j],grid[i]];
+   if(ok)return [i,j];
+  }
+ }
+ return null;
+}
+function makeBoard(){
+ const cfg=levelConfig(data.level);
+ const normalUnlocked=data.unlocked.filter(id=>id!==MAGIC_FRUIT_ID);
+ activeFruitIds=normalUnlocked.slice(0,cfg.fruitCount);
+ if(!activeFruitIds.length)activeFruitIds=[0,1,2];
+ if(data.level>=15&&data.unlocked.includes(MAGIC_FRUIT_ID))activeFruitIds.push(MAGIC_FRUIT_ID);
+ let built=false;
+ for(let attempt=0;attempt<250&&!built;attempt++){
+  grid=Array(n*n).fill(-1);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+   let v,tries=0;do{v=rand();tries++;}while(hasMatchAt(r,c,v)&&tries<50);
+   grid[idx(r,c)]=v;
+  }
+  built=matches().size===0&&!!findMove();
+ }
+ if(!built){
+  // Deterministic, match-free fallback using ordinary fruits only.
+  const safePool=activeFruitIds.filter(id=>id!==MAGIC_FRUIT_ID);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)grid[idx(r,c)]=safePool[(r+c)%safePool.length];
+  grid[0]=safePool[0];grid[1]=safePool[1];grid[2]=safePool[0];grid[n+1]=safePool[0];
+  if(matches().size){grid[2*n+1]=safePool[2%safePool.length];}
+ }
+}
+function render(){
+ const board=$('board');board.style.gridTemplateColumns=`repeat(${n},1fr)`;board.style.gridTemplateRows=`repeat(${n},1fr)`;board.style.setProperty('--n',n);
+ board.innerHTML=grid.map((v,i)=>{const item=v>=0?FRUITS[v].emoji:(SPECIAL_EMOJI[v]||'');return `<div class="cell${selected===i?' selected':''}${v===MAGIC_FRUIT_ID?' magic-cell':''}${v<=-2?' special-item':''}" data-i="${i}">${item}</div>`;}).join('');
+}
+function hud(){
+ $('level').textContent=data.level;$('moves').textContent=moves;$('score').textContent=solves;$('target').textContent=solveGoal;
+ $('bar').style.width=Math.min(100,solves/solveGoal*100)+'%';$('boardSize').textContent=n+' × '+n;$('coinCount').textContent=data.coins;
+ $('goalrow').firstElementChild.textContent=data.level<11?'🌱 Complete the puzzle matches':`🧊🔥🪨 Obstacles left: ${obstacleRemaining()}`;
+ $('hammerCount')&&($('hammerCount').textContent=data.boosts.hammer);$('shuffleCount')&&($('shuffleCount').textContent=data.boosts.shuffle);$('extraCount')&&($('extraCount').textContent=data.boosts.extra);
+ $('hintCount').textContent=freeHintsLeft()+data.hints;$('hammerCount').textContent=data.boosts.hammer;$('shuffleCount').textContent=data.boosts.shuffle;$('extraCount').textContent=data.boosts.extra;
+}
+function say(t){$('hintText').textContent=t;}
+function tutorial(){const base=data.settings.swipeHint?'Swipe a neighbouring item to swap. Match 3 or more identical items!':'Swipe across a neighbouring item to swap.';say(data.level>=11?base+' Match 🧊 with 🧊, 🔥 with 🔥, and 🪨 with 🪨.':base);}
+function showDialog(title,body,buttons=[]){
+ $('dialogTitle').textContent=title;$('dialogBody').innerHTML=body;$('dialogActions').innerHTML='';
+ buttons.forEach(([label,fn,secondary])=>{const b=document.createElement('button');b.className='btn'+(secondary?' secondary':'');b.textContent=label;b.onclick=fn;$('dialogActions').appendChild(b);});
+ $('overlay').classList.add('show');
+}
+function closeDialog(){$('overlay').classList.remove('show');}
+function start(level){
+ data.level=Math.max(1,Math.floor(level)||1);const cfg=levelConfig(data.level);n=cfg.size;moves=cfg.moves;solveGoal=cfg.solveGoal;target=solveGoal;solves=0;score=0;selected=-1;busy=false;hammerMode=false;phase='playing';
+ makeBoard();setupObstacles();render();hud();tutorial();save();closeDialog();
+}
+function showWin(){
+ showDialog('Lovely work! 🌟',`<p>You completed the puzzle!</p><h2>🪙 +${phaseReward} coins</h2><p>Your garden is growing beautifully.</p>`,[
+  ['Next Level',()=>start(data.level)],['Fruit Shop',()=>shop('win'),true]
+ ]);
+}
+let phaseReward=0;
+function win(){
+ if(phase!=='playing')return;phase='won';busy=true;playWinSound();phaseReward=25+Math.floor(data.level*2);data.coins+=phaseReward;data.level+=1;save();hud();showWin();
+}
+function lose(){
+ if(phase!=='playing')return;phase='lost';busy=true;playLoseSound();
+ showDialog('One more try 🌷',`<p>You solved ${solves} of ${solveGoal} matches and have ${obstacleRemaining()} obstacles left. You can retry or spend coins for a few more moves.</p>`,[
+  ['Try Again',()=>start(data.level)],
+  [`Get 3 moves (30 🪙)`,()=>{if(data.coins<30){say('You need 30 coins for extra moves.');return;}data.coins-=30;phase='playing';busy=false;moves=3;save();hud();closeDialog();say('3 extra moves added. Keep going! 🌼');},true]
+ ]);
+}
+async function cascade(){
+ let combo=0;
+ while(true){const m=matches();if(!m.size)break;combo++;playMatchSound(combo);score+=m.size*10*combo+(m.size>3?(m.size-3)*20:0);damageObstacles(m);hud();
+  for(const i of m){const el=$('board').children[i];if(el)el.classList.add('pop');}
+  await new Promise(r=>setTimeout(r,190));m.forEach(i=>grid[i]=-1);
+  for(let c=0;c<n;c++){
+   let write=n-1;
+   for(let r=n-1;r>=0;r--)if(grid[idx(r,c)]!==-1){const v=grid[idx(r,c)];grid[idx(write,c)]=v;if(write!==r)grid[idx(r,c)]=-1;write--;}
+   for(let r=write;r>=0;r--)grid[idx(r,c)]=rand();
+  }
+  render();await new Promise(r=>setTimeout(r,180));
+ }
+}
+async function afterAction(){
+ await cascade();busy=false;
+ if(solves>=solveGoal&&obstacleRemaining()===0){win();return;}
+ if(moves<=0){lose();return;}
+ if(!findMove()){makeBoard();setupObstacles();render();hud();say('No moves left on the board — a fresh shuffle! 🍃');}else tutorial();
+}
+async function swap(a,b){
+ if(busy||phase!=='playing'||moves<=0)return;busy=true;selected=-1;
+ [grid[a],grid[b]]=[grid[b],grid[a]];render();await new Promise(r=>setTimeout(r,90));
+ if(!matches().size){[grid[a],grid[b]]=[grid[b],grid[a]];render();playInvalidSound();say('That pair does not match. Try another move 🌼');busy=false;return;}
+ playMoveFeedback();moves--;solves++;hud();await afterAction();
+}
+function adjacent(a,b){return Math.abs(a-b)===n||(Math.abs(a-b)===1&&Math.floor(a/n)===Math.floor(b/n));}
+let swipeOrigin=-1,swipePointer=-1,swipeX=0,swipeY=0,swipeDone=false;
+$('board').addEventListener('pointerdown',e=>{
+ const cell=e.target.closest('.cell');
+ if(!cell||busy||phase!=='playing')return;
+ swipeOrigin=Number(cell.dataset.i);swipePointer=e.pointerId;swipeX=e.clientX;swipeY=e.clientY;swipeDone=false;
+});
+$('board').addEventListener('pointermove',e=>{
+ if(swipeOrigin<0||swipePointer!==e.pointerId||swipeDone)return;
+ const dx=e.clientX-swipeX,dy=e.clientY-swipeY;
+ // A short swipe across a neighbouring tile performs the move immediately;
+ // there is no long-press, selected tile, drag preview or release-to-drop step.
+ if(Math.max(Math.abs(dx),Math.abs(dy))<16)return;
+ const toCell=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.cell');
+ if(!toCell||!$('board').contains(toCell))return;
+ const to=Number(toCell.dataset.i),from=swipeOrigin;
+ if(to!==from&&adjacent(from,to)){
+  swipeDone=true;swipeOrigin=-1;swipePointer=-1;
+  if(hammerMode)useHammer(from);else swap(from,to);
+ }
+});
+function clearSwipe(e){if(swipePointer===e.pointerId){swipeOrigin=-1;swipePointer=-1;swipeDone=false;}}
+document.addEventListener('pointerup',clearSwipe);
+document.addEventListener('pointercancel',clearSwipe);
+async function useHammer(i){
+ if(busy||phase!=='playing')return;
+ if(data.boosts.hammer<=0){hammerMode=false;say('No hammer left. Buy one in the Fruit Shop.');return;}
+ busy=true;hammerMode=false;data.boosts.hammer--;moves=Math.max(0,moves-1);
+ if(grid[i]<=-2){delete obstacles[i];grid[i]=-1;say('Hammer smashed the special item! 🔨');}
+ else{const col=i%n,row=Math.floor(i/n);for(let r=row;r>0;r--)grid[idx(r,col)]=grid[idx(r-1,col)];grid[idx(0,col)]=rand();}
+ save();render();hud();await afterAction();
+}
+function useHint(){
+ if(busy||phase!=='playing')return;
+ const pair=findMove();if(!pair){say('No valid move found. Use Shuffle from the menu.');return;}
+ if(freeHintsLeft()>0){data.hintUsage[data.level]=Math.max(0,Number(data.hintUsage[data.level]||0))+1;}
+ else if(data.hints>0){data.hints--;}
+ else{showDialog('No Hints Left 💡',`<p>You have used your ${hintFreeLimit()} free hints for this level.</p><p>Buy more hints in the Fruit Shop. Current price: 🪙 ${hintPrice()} per hint.</p>`,[['Open Fruit Shop',()=>shop('game')],['Later',closeDialog,true]]);return;}
+ save();hud();
+ document.querySelectorAll('.cell.hint').forEach(el=>el.classList.remove('hint'));
+ say('💡 Swap the two highlighted fruits.');pair.forEach(i=>{const el=$('board').children[i];if(el)el.classList.add('hint');});
+}
+function shop(returnTo='game'){
+ busy=true;
+ let body=`<div class="shop-wallet"><span>YOUR COIN BALANCE<small>Available to spend in the shop</small></span><strong>🪙 ${data.coins.toLocaleString('en-IN')}</strong></div><p>Use your coins to unlock fruits, buy hints and collect power-ups. Fruit and Hint prices rise as your level grows.</p><h3>🍉 Unlock new fruits</h3><div class="shopgrid">`;
+ FRUITS.forEach((f,i)=>{const owned=data.unlocked.includes(i),cost=fruitPrice(i);body+=`<div class="shopitem"><div class="fruit">${f.emoji}</div><b>${f.name}</b><small>${owned?'Unlocked':`🪙 ${cost}`}</small><br><button data-buy-fruit="${i}" ${owned||data.coins<cost?'disabled':''}>${owned?'Owned':'Unlock'}</button></div>`;});
+ body+=`</div><h3>💡 Hint Packs</h3><div class="shopgrid"><div class="shopitem"><div class="fruit">💡</div><b>1 Hint</b><small>🪙 ${hintPrice()}</small><br><button data-buy-hints="1" ${data.coins<hintPrice()?'disabled':''}>Buy 1</button></div><div class="shopitem"><div class="fruit">✨💡</div><b>5 Hints</b><small>🪙 ${hintPrice()*4}</small><br><button data-buy-hints="5" ${data.coins<hintPrice()*4?'disabled':''}>Buy 5</button></div></div><h3>⚡ Power-ups</h3><div class="shopgrid">`;
+ Object.entries(BOOSTS).forEach(([k,b])=>{body+=`<div class="shopitem"><div class="fruit">${b.emoji}</div><b>${b.name}</b><small>🪙 ${b.price} · Have ${data.boosts[k]}</small><br><button data-buy-boost="${k}" ${data.coins<b.price?'disabled':''}>Buy 1</button></div>`;});
+ body+='</div><h3>🗝️ Level Keys</h3><div class="shopgrid"><div class="shopitem"><div class="fruit">🗝️</div><b>Level Key</b><small>🪙 1,000 · Have '+data.keys+'</small><br><button data-buy-key="1" '+(data.coins<1000?'disabled':'')+'>Buy Key</button></div><div class="shopitem"><div class="fruit">🚪</div><b>Unlock Next Level</b><small>Keys owned: '+data.keys+'</small><br><button data-use-key="1" '+(data.keys<1?'disabled':'')+'>Use 1 Key</button></div></div><p class="tiny">All purchases and progress are saved on this device.</p>';
+ showDialog('Fruit Shop 🛍️',body,[['Back',()=>{closeDialog();if(returnTo==='win'){busy=true;showWin();}else busy=false;},true]]);
+ $('dialogBody').querySelectorAll('[data-buy-fruit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.buyFruit),cost=fruitPrice(i);if(!data.unlocked.includes(i)&&data.coins>=cost){data.coins-=cost;data.unlocked.push(i);activeFruitIds=[...data.unlocked];save();hud();shop(returnTo);}});
+ $('dialogBody').querySelectorAll('[data-buy-hints]').forEach(b=>b.onclick=()=>{const count=Number(b.dataset.buyHints),cost=hintPrice()*(count===5?4:1);if(data.coins>=cost){data.coins-=cost;data.hints+=count;save();hud();shop(returnTo);}});
+ $('dialogBody').querySelectorAll('[data-buy-boost]').forEach(b=>b.onclick=()=>{const k=b.dataset.buyBoost,cost=BOOSTS[k].price;if(data.coins>=cost){data.coins-=cost;data.boosts[k]++;save();hud();shop(returnTo);}});
+ $('dialogBody').querySelectorAll('[data-buy-key]').forEach(b=>b.onclick=()=>{if(data.coins>=1000){data.coins-=1000;data.keys++;save();hud();shop(returnTo);}});
+ $('dialogBody').querySelectorAll('[data-use-key]').forEach(b=>b.onclick=()=>{if(data.keys>0){data.keys--;data.level++;save();if(returnTo==='game'||returnTo==='win')start(data.level);else shop(returnTo);}});
+}
+function useBooster(k){
+ if(busy||phase!=='playing')return;
+ if(k==='hammer'){
+  if(data.boosts.hammer>0){hammerMode=!hammerMode;selected=-1;render();say(hammerMode?'Tap one fruit to remove it with the hammer.':'Hammer cancelled.');}
+  else say('Buy a hammer in the Fruit Shop.');return;
+ }
+ if(data.boosts[k]<=0){say(`No ${BOOSTS[k].name.toLowerCase()} left. Buy one in the Fruit Shop.`);return;}
+ if(k==='shuffle'){
+  data.boosts.shuffle--;save();makeBoard();setupObstacles();render();hud();say('Your garden has been shuffled! 🍃');return;
+ }
+ if(k==='extra'){
+  data.boosts.extra--;moves+=3;save();hud();say('+3 extra moves! 🌼');return;
+ }
+}
+document.querySelectorAll('.boost').forEach(b=>b.addEventListener('click',()=>useBooster(b.dataset.boost)));
+$('hintBtn').addEventListener('click',useHint);
+$('hammerBtn').addEventListener('click',()=>useBooster('hammer'));
+$('shuffleBtn').addEventListener('click',()=>useBooster('shuffle'));
+$('extraBtn').addEventListener('click',()=>useBooster('extra'));
+$('menuBtn').addEventListener('click',()=>{
+ if(busy&&phase==='playing')return;busy=true;
+ showDialog('Fruit Garden 🍃',`<p>Level ${data.level} · 🪙 ${data.coins} coins</p>`,[
+  ['Continue',()=>{closeDialog();busy=phase!=='playing';},false],
+  ['Home Screen',()=>{closeDialog();showHome();},true],
+  ['Restart Level',()=>start(data.level),true],
+  ['Fruit Shop',()=>shop(phase==='won'?'win':'game'),true]
+ ]);
+});
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay')){if(phase==='playing'){closeDialog();busy=false;}}});
+let hasStarted=false;
+
+function profileScreen(){
+ const body=`<div style="font-size:2.6rem;margin:5px">👤</div><p>Choose your player name. Your current progress is shown below.</p><input id="profileNameInput" maxlength="20" value="${escapeHtml(data.profileName||'Player')}" placeholder="Enter your name" style="width:100%;padding:13px;border-radius:12px;border:1px solid var(--theme-border);background:var(--theme-cell);color:var(--theme-ink);font:700 1rem system-ui;user-select:text"><div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px"><div class="stat"><b>${data.level}</b><span>YOUR LEVEL</span></div><div class="stat"><b>${data.coins}</b><span>COINS</span></div></div><p>Fruits unlocked: <b>${data.unlocked.length}</b></p>`;
+ showDialog('Player Profile',body,[['Save Name',()=>{const v=$('profileNameInput').value.trim().slice(0,20);data.profileName=v||'Player';save();closeDialog();syncHome();},false],['Close',closeDialog,true]]);
+}
+function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function dailyGift(){
+ const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+ if(data.lastDaily===today){showDialog('Daily Gift 🎁','<p>Your daily gift has already been collected. Come back tomorrow!</p>',[['Nice!',closeDialog]]);return;}
+ const reward=50+Math.floor((data.level-1)/5)*10;data.coins+=reward;data.lastDaily=today;save();
+ showDialog('Daily Gift Collected! 🎉',`<p>You received 🪙 ${reward} coins. Keep growing your garden!</p>`,[['Thank You',closeDialog]]);
+}
+function myGarden(){
+ showDialog('My Garden 🌿',`<p>Current Level: <b>${data.level}</b></p><p>Coins: <b>🪙 ${data.coins}</b></p><p>Unlocked Fruits: <b>${data.unlocked.length}/${FRUITS.length}</b></p><p>Hints in bag: <b>${data.hints}</b></p><p>Free hints this level: <b>${freeHintsLeft()} / ${hintFreeLimit()}</b></p>`,[['Back',closeDialog]]);
+}
+function homeHowTo(){showDialog('How to Play 🍓','<p>Simply touch a fruit and swipe your finger towards a neighbouring fruit. The swap happens as soon as your swipe reaches the next tile — no tapping twice, long-pressing or drag-and-drop release is needed. Match 3 or more identical fruits or special items in a row or column to score points.</p><p>Complete the required number of matches and clear every ice, fire and rock item before your moves run out. Earn coins after each completed puzzle and spend them in the Fruit Shop to unlock new fruits, hints and power-ups.</p><p>From Level 11, 🧊 Ice, 🔥 Fire and 🪨 Rock appear as their own board items, just like fruits. Match 3 or more of the same item (ice with ice, fire with fire, rock with rock) in a row or column to clear them. A Hammer can smash one special item directly. Later levels need more matches and add more special items.</p><p>Each level includes a limited number of free hints. You can buy extra hints with coins.</p>',[['Got it',closeDialog]]);}
+function settingsScreen(){
+ const themeCards=THEMES.map(t=>`<button class="shopitem" data-setting-theme="${t.id}" style="min-height:88px;border:2px solid ${data.theme===t.id?'var(--theme-gold)':'var(--theme-border)'}"><div class="fruit">${t.emoji}</div><b>${t.name}</b><small>${data.theme===t.id?'✓ Active':'Tap to apply'}</small></button>`).join('');
+ const toggle=(key,label,desc)=>`<div class="setting-row"><div class="setting-copy"><b>${label}</b><small>${desc}</small></div><button class="setting-toggle ${data.settings[key]?'on':''}" data-setting-toggle="${key}" aria-pressed="${data.settings[key]}">${data.settings[key]?'ON':'OFF'}</button></div>`;
+ const body=`<p>Personalise how Fruit Garden looks and feels. Your game progress will not change.</p><h3>🎨 Choose Game Theme</h3><div class="shopgrid">${themeCards}</div><h3>⚙️ Game Preferences</h3><div class="settings-list">${toggle('sound','Sound Effects','Play short effects when you make a move.')}${toggle('vibration','Vibration','A light vibration after a successful move (if supported).')}${toggle('reducedMotion','Reduce Animations','Use calmer transitions and effects.')}${toggle('swipeHint','Swipe Tips','Show short gameplay tips on the board.')}</div><p class="tiny">Settings are saved automatically on this device.</p><div style="margin-top:22px;padding-top:13px;border-top:1px solid var(--theme-border);font-size:.76rem;font-weight:800;color:var(--theme-muted)">Developed &amp; Designed by ❤️ mr_abhijit_743</div>`;
+ showDialog('Settings ⚙️',body,[['Done',closeDialog]]);
+ $('dialogBody').querySelectorAll('[data-setting-theme]').forEach(b=>b.onclick=()=>{data.theme=b.dataset.settingTheme;applyTheme();save();settingsScreen();});
+ $('dialogBody').querySelectorAll('[data-setting-toggle]').forEach(b=>b.onclick=()=>{const k=b.dataset.settingToggle;data.settings[k]=!data.settings[k];save();settingsScreen();});
+}
+let audioContext=null;
+function getAudioContext(){
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+ try{if(!audioContext)audioContext=new C();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return audioContext;}catch(e){return null;}
+}
+// Unlock audio synchronously from the first real touch/click (required by mobile browsers).
+document.addEventListener('pointerdown',()=>{getAudioContext();},{capture:true,passive:true});
+document.addEventListener('keydown',()=>{getAudioContext();},{capture:true});
+
+function tone(freq=600,duration=.12,wave='sine',volume=.11,delay=0){
+ if(!data.settings.sound)return;const ctx=getAudioContext();if(!ctx)return;
+ try{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;o.type=wave;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+duration+.02);o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};}catch(e){}
+}
+function playUiSound(){tone(520,.055,'sine',.045);}
+function playMoveFeedback(){
+ if(data.settings.vibration&&navigator.vibrate){try{navigator.vibrate([18,25,22]);}catch(e){}}
+ tone(520,.08,'triangle',.085);tone(780,.11,'sine',.075,.065);
+}
+function playMatchSound(combo=1){tone(660,.12,'sine',.12);tone(880,.14,'triangle',.10,.07);if(combo>1)tone(1120,.16,'sine',.10,.15);}
+function playInvalidSound(){tone(190,.16,'triangle',.09);tone(145,.18,'sine',.07,.09);}
+function playWinSound(){[523,659,784,1046].forEach((f,i)=>tone(f,.28,'sine',.11,i*.13));}
+function playLoseSound(){[392,330,262].forEach((f,i)=>tone(f,.22,'triangle',.09,i*.16));}
+// Soft feedback for all ordinary interface buttons; gameplay sounds are handled separately.
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled&&!b.classList.contains('cell'))playUiSound();},true);
+function syncHome(){ $('homeLevel').textContent=data.level; $('homeCoins').textContent=data.coins; $('homeCoinsTop').textContent=data.coins.toLocaleString('en-IN'); $('homeFruitCount').textContent=data.unlocked.length; updateProfileInitial(); }
+function updateProfileInitial(){const name=(data.profileName||'Player').trim();const initial=(Array.from(name)[0]||'P').toLocaleUpperCase();const code=initial.codePointAt(0)||80;const hue=(code*47)%360;const btn=$('profileBtn');btn.textContent=initial;btn.style.background=`linear-gradient(145deg,hsl(${hue} 78% 58%),hsl(${(hue+34)%360} 72% 36%))`;btn.style.borderColor=`hsl(${hue} 85% 75%)`;btn.setAttribute('aria-label',`Player profile: ${name}`);}
+function showHome(){
+ if(phase==='playing'&&hasStarted){/* keep the current board in memory */}
+ $('gameScreen').classList.remove('active');$('gameScreen').style.display='none';$('homeScreen').classList.remove('hidden');
+ syncHome();busy=false;hammerMode=false;selected=-1;if(hasStarted)render();
+}
+function showGame(){ $('homeScreen').classList.add('hidden');$('gameScreen').style.display='flex';$('gameScreen').classList.add('active'); }
+$('playBtn').addEventListener('click',()=>{if(hasStarted&&phase==='playing'){showGame();busy=false;}else{start(data.level);showGame();}});
+$('homeShopBtn').addEventListener('click',()=>shop('home'));
+$('dailyBtn').addEventListener('click',dailyGift);
+$('gardenBtn').addEventListener('click',myGarden);
+$('howBtn').addEventListener('click',homeHowTo);
+$('settingsBtn').addEventListener('click',settingsScreen);
+$('profileBtn').addEventListener('click',profileScreen);
+const originalStart=start;
+start=function(level){hasStarted=true;originalStart(level);showGame();syncHome();};
+$('coinCount').textContent=data.coins;applyTheme();syncHome();
+$('homeScreen').classList.remove('hidden');$('gameScreen').style.display='none';
+</script>
+</body>
+</html>
